@@ -91,6 +91,37 @@ const handleHome = () => {
             <div class="text-white/60 text-xs mb-1">照料加成</div>
             <div class="font-bold text-2xl text-amber-400">+{{ score.personalityBonus }}</div>
           </div>
+
+          <div v-if="score.weeklyGoalBonus && score.weeklyGoalBonus > 0" class="bg-gradient-to-br from-amber-500/20 to-orange-500/20 rounded-2xl p-4 text-center border border-amber-400/30 col-span-2">
+            <div class="text-3xl mb-2">🎯</div>
+            <div class="text-white/60 text-xs mb-1">周目标奖励</div>
+            <div class="font-bold text-2xl text-amber-300">+{{ score.weeklyGoalBonus }} 分</div>
+          </div>
+        </div>
+
+        <div v-if="score.weeklyCompletedDays && score.weeklyCompletedDays > 0" class="bg-gradient-to-r from-amber-500/10 to-yellow-500/10 rounded-2xl p-5 mb-4 border border-amber-400/20">
+          <div class="text-center">
+            <div class="text-white/80 mb-3 flex items-center justify-center gap-2">
+              <span>🎯</span>
+              <span class="font-medium">周目标成就</span>
+            </div>
+            <div class="flex items-center justify-center gap-3 mb-3">
+              <div class="text-4xl font-display text-amber-300">{{ score.weeklyCompletedDays }}</div>
+              <div class="text-white/60 text-sm text-left">
+                <div>/ 7 天目标完成</div>
+                <div class="text-amber-400">+{{ score.weeklyGoalBonus }} 分奖励</div>
+              </div>
+            </div>
+            <div v-if="state.weeklyGoals?.totalRewards.badges?.length" class="flex flex-wrap justify-center gap-1.5">
+              <span
+                v-for="(badge, idx) in state.weeklyGoals.totalRewards.badges"
+                :key="idx"
+                class="px-2 py-1 bg-amber-500/20 text-amber-300 text-xs rounded-lg border border-amber-400/30"
+              >
+                🏅 {{ badge }}
+              </span>
+            </div>
+          </div>
         </div>
 
         <div class="bg-gradient-to-r from-amber-500/10 to-rose-500/10 rounded-2xl p-5 mb-6 border border-amber-400/20">

@@ -7,6 +7,8 @@ import NestScene from './NestScene.vue'
 import WeatherOverlay from './WeatherOverlay.vue'
 import BirdCard from './BirdCard.vue'
 import EventModal from './EventModal.vue'
+import WeeklyGoalsPanel from './WeeklyGoalsPanel.vue'
+import DailyRewardModal from './DailyRewardModal.vue'
 import { WEATHER_COLORS } from '@/utils/constants'
 
 const router = useRouter()
@@ -14,6 +16,7 @@ const {
   state, allAdults, aliveCount,
   collectBerry, feedBird, calmBird, buryBird,
   releaseBirds, keepAndBreed, returnToStart, tryLoadGame,
+  claimDailyReward, closeRewardModal,
 } = useGameState()
 
 onMounted(() => {
@@ -92,13 +95,21 @@ const handleCollect = (id: string) => {
           </div>
         </div>
 
-        <div class="lg:col-span-3 order-3 min-h-0 flex flex-col rounded-2xl bg-black/20 border border-white/10">
-          <EventModal
-            :state="state"
-            :all-adults="allAdults"
-            @release="releaseBirds"
-            @breed="keepAndBreed"
+        <div class="lg:col-span-3 order-3 min-h-0 flex flex-col gap-3">
+          <WeeklyGoalsPanel
+            v-if="state.weeklyGoals"
+            :weekly-goals="state.weeklyGoals"
+            :current-day="state.day"
+            @claim="claimDailyReward"
           />
+          <div class="flex-1 min-h-0 flex flex-col rounded-2xl bg-black/20 border border-white/10">
+            <EventModal
+              :state="state"
+              :all-adults="allAdults"
+              @release="releaseBirds"
+              @breed="keepAndBreed"
+            />
+          </div>
         </div>
       </div>
 
@@ -118,5 +129,13 @@ const handleCollect = (id: string) => {
         </div>
       </div>
     </div>
+
+    <DailyRewardModal
+      v-if="state.showDailyReward"
+      :goal="state.showDailyReward"
+      :visible="!!state.showDailyReward"
+      @claim="claimDailyReward(state.showDailyReward!.id)"
+      @close="closeRewardModal"
+    />
   </div>
 </template>

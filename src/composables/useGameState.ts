@@ -1,5 +1,8 @@
 import { reactive, computed, watch } from 'vue'
-import type { GameState, Bird, Berry, GrowthStage, Personality, BerryType, Weather, GameScore } from '@/types/game'
+import type {
+  GameState, Bird, Berry, GrowthStage, Personality, BerryType, Weather, GameScore,
+  DailyGoal, WeeklyGoalsState, DailyGoalProgress,
+} from '@/types/game'
 import {
   ATTR_MIN, ATTR_MAX, DEATH_THRESHOLD,
   STAGE_DURATION, FOOD_NEED_MULTIPLIER,
@@ -8,9 +11,32 @@ import {
   BERRY_VALUES, WEATHER_CHANGE_INTERVAL, WEATHER_EFFECTS,
   DAY_DURATION, INITIAL_FOOD, MIN_EGGS, MAX_EGGS,
   MAX_BREEDING_ROUNDS, BIRD_NAMES,
+  WEEKLY_GOALS, WEEKLY_GOAL_COMPLETION_BONUS,
 } from '@/utils/constants'
 import { randomInt, randomFloat, clamp, randomChoice, generateId, chance } from '@/utils/random'
 import { saveGame, loadGame, clearSave } from '@/utils/storage'
+
+const createWeeklyGoals = (): WeeklyGoalsState => {
+  const progress: Record<string, DailyGoalProgress> = {}
+  WEEKLY_GOALS.forEach(goal => {
+    progress[goal.id] = {
+      goalId: goal.id,
+      current: 0,
+      completed: false,
+      claimed: false,
+    }
+  })
+  return {
+    goals: WEEKLY_GOALS,
+    progress,
+    completedDays: [],
+    totalRewards: {
+      food: 0,
+      score: 0,
+      badges: [],
+    },
+  }
+}
 
 const createInitialState = (): GameState => ({
   phase: 'start',
@@ -26,6 +52,8 @@ const createInitialState = (): GameState => ({
   breedingCount: 0,
   maxBreedingRounds: MAX_BREEDING_ROUNDS,
   eventLog: [],
+  weeklyGoals: createWeeklyGoals(),
+  showDailyReward: null,
 })
 
 const state = reactive<GameState>(createInitialState())
@@ -151,6 +179,7 @@ const updateGame = (deltaMs: number) => {
   })
 
   cleanupExpiredBerries()
+  checkDailyGoals()
   checkGameEnd()
   saveGame(state)
 }
@@ -237,6 +266,105 @@ const updateBird = (bird: Bird, deltaMs: number, weatherEffect: ReturnType<typeo
   }
 }
 
+const updateGoalProgress = (goalType: string, amount: number = 1) => {
+  if (!state.weeklyGoals) return
+
+  const currentDayGoals = state.weeklyGoals.goals.filter(
+    g => g.day === state.day && g.type === goalType && !state.weeklyGoals!.progress[g.id].completed
+  )
+
+  currentDayGoals.forEach(goal => {
+    const progress = state.weeklyGoals!.progress[goal.id]
+    if (goal.type === 'health' || goal.type === 'survive') {
+      progress.current = amount
+    } else {
+      progress.current = Math.min(progress.current + amount, goal.target)
+    }
+
+    if (progress.current >= goal.target && !progress.completed) {
+      progress.completed = true
+      if (!state.weeklyGoals!.completedDays.includes(goal.day)) {
+        state.weeklyGoals!.completedDays.push(goal.day)
+      }
+      state.showDailyReward = goal
+      addEventLog(`🎯 目标达成：${goal.title}！`, 'success')
+    }
+  })
+}
+
+const checkDailyGoals = () => {
+  if (!state.weeklyGoals) return
+
+  const aliveBirds = state.birds.filter(b => !b.isDead)
+
+  const healthGoal = state.weeklyGoals.goals.find(
+    g => g.day === state.day && g.type === 'health'
+  )
+  if (healthGoal && !state.weeklyGoals.progress[healthGoal.id].completed) {
+    const allHealthy = aliveBirds.length > 0 && aliveBirds.every(b => b.health >= 60)
+    if (allHealthy) {
+      updateGoalProgress('health', 1)
+    }
+  }
+
+  const surviveGoal = state.weeklyGoals.goals.find(
+    g => g.day === state.day && g.type === 'survive'
+  )
+  if (surviveGoal && state.dayProgress > 0.9 && !state.weeklyGoals.progress[surviveGoal.id].completed) {
+    updateGoalProgress('survive', 1)
+  }
+
+  const adultGoal = state.weeklyGoals.goals.find(
+    g => g.day === state.day && g.type === 'hatch' && g.id.includes('adult')
+  )
+  if (adultGoal && !state.weeklyGoals.progress[adultGoal.id].completed) {
+    const adultCount = aliveBirds.filter(b => b.stage === 'adult').length
+    if (adultCount >= adultGoal.target) {
+      state.weeklyGoals.progress[adultGoal.id].current = adultCount
+      state.weeklyGoals.progress[adultGoal.id].completed = true
+      if (!state.weeklyGoals.completedDays.includes(adultGoal.day)) {
+        state.weeklyGoals.completedDays.push(adultGoal.day)
+      }
+      state.showDailyReward = adultGoal
+      addEventLog(`🎯 目标达成：${adultGoal.title}！`, 'success')
+    }
+  }
+}
+
+const claimDailyReward = (goalId: string) => {
+  if (!state.weeklyGoals) return
+
+  const progress = state.weeklyGoals.progress[goalId]
+  if (!progress || !progress.completed || progress.claimed) return
+
+  const goal = state.weeklyGoals.goals.find(g => g.id === goalId)
+  if (!goal) return
+
+  progress.claimed = true
+
+  switch (goal.reward.type) {
+    case 'food':
+      state.foodStock += goal.reward.amount
+      state.weeklyGoals.totalRewards.food += goal.reward.amount
+      addEventLog(`🍒 获得奖励：${goal.reward.label}`, 'success')
+      break
+    case 'score':
+      state.weeklyGoals.totalRewards.score += goal.reward.amount
+      addEventLog(`⭐ 获得奖励：${goal.reward.label}`, 'success')
+      break
+    case 'badge':
+      state.weeklyGoals.totalRewards.badges.push(goal.reward.label)
+      addEventLog(`🏅 获得徽章：${goal.reward.label}`, 'success')
+      break
+  }
+
+  state.showDailyReward = null
+}
+
+const closeRewardModal = () => {
+  state.showDailyReward = null
+}
+
 const hatchBird = (bird: Bird) => {
   const allBirds = state.birds
   const avgHatch = allBirds.reduce((s, b) => s + b.hatchDuration, 0) / allBirds.length
@@ -251,6 +379,7 @@ const hatchBird = (bird: Bird) => {
   bird.justHatched = true
   state.totalHatched++
 
+  updateGoalProgress('hatch', 1)
   addEventLog(`🥳 ${bird.name} 破壳啦！性格：${bird.personality}`, 'success')
 }
 
@@ -329,6 +458,7 @@ const collectBerry = (berryId: string) => {
   const berry = state.berries[idx]
   state.foodStock += berry.value
   state.berries.splice(idx, 1)
+  updateGoalProgress('collect', 1)
   return berry.value
 }
 
@@ -342,6 +472,8 @@ const feedBird = (birdId: string, amount: number): boolean => {
   bird.feedingCount++
   bird.lastFedAt = Date.now()
   bird.justFed = true
+
+  updateGoalProgress('feed', 1)
 
   if (bird.fear > 20) {
     const fearReduce = bird.personality === 'shy' ? 3 : bird.personality === 'gentle' ? 5 : 4
@@ -397,6 +529,7 @@ const keepAndBreed = () => {
     state.birds.push(createEgg(state.birds.length))
   }
 
+  updateGoalProgress('breed', 1)
   addEventLog(`💝 成鸟们产下了 ${newEggCount} 颗新蛋！第 ${state.breedingCount} 窝`, 'success')
   state.phase = 'playing'
 }
@@ -422,11 +555,15 @@ const calculateScore = (): GameScore => {
     ? aliveBirds.reduce((s, b) => s + (b.feedingCount > 10 ? 5 : 2), 0)
     : 0
 
+  const completedDays = state.weeklyGoals?.completedDays.length ?? 0
+  const weeklyGoalBonus = completedDays * WEEKLY_GOAL_COMPLETION_BONUS + (state.weeklyGoals?.totalRewards.score ?? 0)
+
   const totalScore = Math.round(
     survivalRate * 40 +
     avgHealth * 0.3 +
     breedingBonus +
-    personalityBonus
+    personalityBonus +
+    weeklyGoalBonus
   )
 
   let stars = 1
@@ -449,6 +586,8 @@ const calculateScore = (): GameScore => {
     personalityBonus,
     stars,
     rank,
+    weeklyGoalBonus,
+    weeklyCompletedDays: completedDays,
   }
 }
 
@@ -506,5 +645,7 @@ export function useGameState() {
     tryLoadGame,
     allAdults,
     aliveCount,
+    claimDailyReward,
+    closeRewardModal,
   }
 }

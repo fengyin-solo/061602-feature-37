@@ -40,6 +40,64 @@ export interface Berry {
   spawnedAt: number
 }
 
+export type GoalType = 'hatch' | 'survive' | 'feed' | 'collect' | 'breed' | 'health'
+
+export interface DailyGoal {
+  id: string
+  day: number
+  type: GoalType
+  title: string
+  description: string
+  target: number
+  reward: GoalReward
+  icon: string
+}
+
+export interface GoalReward {
+  type: 'food' | 'score' | 'badge'
+  amount: number
+  label: string
+  icon: string
+}
+
+export interface DailyGoalProgress {
+  goalId: string
+  current: number
+  completed: boolean
+  claimed: boolean
+}
+
+export interface WeeklyGoalsState {
+  goals: DailyGoal[]
+  progress: Record<string, DailyGoalProgress>
+  completedDays: number[]
+  totalRewards: {
+    food: number
+    score: number
+    badges: string[]
+  }
+}
+
+export interface GameScore {
+  totalScore: number
+  survivalRate: number
+  avgHealth: number
+  breedingBonus: number
+  personalityBonus: number
+  stars: number
+  rank: string
+  weeklyGoalBonus?: number
+  weeklyCompletedDays?: number
+}
+
+export interface WeatherEffect {
+  hungerMod: number
+  fearMod: number
+  healthMod: number
+  awayChance?: number
+  sickChance?: number
+}
+
 export interface GameState {
   phase: GamePhase
   day: number
@@ -56,22 +114,7 @@ export interface GameState {
   eventLog: { id: string; message: string; type: string; timestamp: number }[]
   score?: GameScore
   selectedBirdId?: string
+  weeklyGoals?: WeeklyGoalsState
+  showDailyReward?: DailyGoal | null
 }
 
-export interface GameScore {
-  totalScore: number
-  survivalRate: number
-  avgHealth: number
-  breedingBonus: number
-  personalityBonus: number
-  stars: number
-  rank: string
-}
-
-export interface WeatherEffect {
-  hungerMod: number
-  fearMod: number
-  healthMod: number
-  awayChance?: number
-  sickChance?: number
-}

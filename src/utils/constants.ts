@@ -110,3 +110,81 @@ export const BIRD_NAMES = [
   '糖糖', '圆圆', '小米', '小麦', '云朵', '星星', '月亮', '太阳',
   '小橘', '小蓝', '小绿', '小红', '阿黄', '阿白', '阿黑', '阿灰',
 ]
+
+export const WEEKLY_GOALS = [
+  {
+    id: 'day1-collect',
+    day: 1,
+    type: 'collect',
+    title: '浆果收集家',
+    description: '收集8颗浆果',
+    target: 8,
+    reward: { type: 'food' as const, amount: 20, label: '食物 +20', icon: '🍒' },
+    icon: '🧺',
+  },
+  {
+    id: 'day2-hatch',
+    day: 2,
+    type: 'hatch',
+    title: '孵化小能手',
+    description: '成功孵化2只小鸟',
+    target: 2,
+    reward: { type: 'food' as const, amount: 25, label: '食物 +25', icon: '🍒' },
+    icon: '🥚',
+  },
+  {
+    id: 'day3-feed',
+    day: 3,
+    type: 'feed',
+    title: '喂养达人',
+    description: '喂食15次',
+    target: 15,
+    reward: { type: 'score' as const, amount: 10, label: '得分 +10', icon: '⭐' },
+    icon: '🍽️',
+  },
+  {
+    id: 'day4-health',
+    day: 4,
+    type: 'health',
+    title: '健康守护者',
+    description: '所有存活小鸟健康度保持在60以上',
+    target: 1,
+    reward: { type: 'badge' as const, amount: 1, label: '健康徽章', icon: '🏅' },
+    icon: '💚',
+  },
+  {
+    id: 'day5-breed',
+    day: 5,
+    type: 'breed',
+    title: '繁衍使者',
+    description: '成功繁殖1窝新蛋',
+    target: 1,
+    reward: { type: 'score' as const, amount: 15, label: '得分 +15', icon: '⭐' },
+    icon: '💝',
+  },
+  {
+    id: 'day6-survive',
+    day: 6,
+    type: 'survive',
+    title: '生命奇迹',
+    description: '当天没有小鸟离世',
+    target: 1,
+    reward: { type: 'badge' as const, amount: 1, label: '生命徽章', icon: '🏅' },
+    icon: '🌿',
+  },
+  {
+    id: 'day7-adult',
+    day: 7,
+    type: 'hatch',
+    title: '圆满一周庆典',
+    description: '拥有3只成年鸟',
+    target: 3,
+    reward: { type: 'score' as const, amount: 20, label: '得分 +20', icon: '⭐' },
+    icon: '🎊',
+  },
+]
+
+export const WEEK_DAY_NAMES = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+
+export const WEEKLY_GOAL_COMPLETION_BONUS = 5
+
